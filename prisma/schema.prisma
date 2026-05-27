@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider =  "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         String
+  name         String
+  phone        String?
+  dateOfBirth  DateTime?
+  address      String?
+  specialty    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patientRecords   MedicalRecord[] @relation("PatientRecords")
+  doctorRecords    MedicalRecord[] @relation("DoctorRecords")
+  patientRx        Prescription[]  @relation("PatientPrescriptions")
+  doctorRx         Prescription[]  @relation("DoctorPrescriptions")
+  patientLabs      LabReport[]     @relation("PatientLabs")
+  doctorLabs       LabReport[]     @relation("DoctorLabs")
+  patientAppts     Appointment[]   @relation("PatientAppointments")
+  doctorAppts      Appointment[]   @relation("DoctorAppointments")
+  notifications    Notification[]
+  resetTokens      PasswordReset[]
+}
+
+model MedicalRecord {
+  id          String   @id @default(cuid())
+  patientId   String
+  doctorId    String
+  diagnosis   String
+  treatment   String
+  notes       String?
+  visitDate   DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  patient User @relation("PatientRecords", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User @relation("DoctorRecords", fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+model Prescription {
+  id           String   @id @default(cuid())
+  patientId    String
+  doctorId     String
+  medicine     String
+  dosage       String
+  frequency    String
+  duration     String
+  instructions String?
+  startDate    DateTime @default(now())
+  endDate      DateTime?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient User @relation("PatientPrescriptions", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User @relation("DoctorPrescriptions", fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+model LabReport {
+  id          String   @id @default(cuid())
+  patientId   String
+  doctorId    String?
+  title       String
+  reportType  String
+  results     String
+  reportDate  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  patient User  @relation("PatientLabs", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User? @relation("DoctorLabs", fields: [doctorId], references: [id], onDelete: SetNull)
+}
+
+model Appointment {
+  id        String   @id @default(cuid())
+  patientId String
+  doctorId  String
+  dateTime  DateTime
+  reason    String?
+  status    String   @default("SCHEDULED")
+  notes     String?
+  createdAt DateTime @default(now())
+
+  patient User @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SystemReport {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  reportDate  DateTime @default(now())
+  data        String?
+}
